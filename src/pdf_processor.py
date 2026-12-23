@@ -18,9 +18,9 @@ def split_documents(documents):
     """Split documents into smaller text chunks."""
 
     text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200,
-        length_function=len
+        chunk_size = 1000,
+        chunk_overlap = 200,
+        length_function = len
     )
 
     chunks = text_splitter.split_documents(documents)
