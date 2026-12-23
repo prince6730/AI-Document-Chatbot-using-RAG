@@ -1,11 +1,9 @@
 import os
 
 from dotenv import load_dotenv
-# from langchain_openai import ChatOpenAI
+# from langchain_groq import ChatGroq
 
 from langchain_groq import ChatGroq
-
-
 from src.vector_store import search_documents
 
 
@@ -17,28 +15,28 @@ def get_llm():
     api_key = os.getenv("GROQ_API_KEY")
 
     if not api_key:
-        raise ValueError(
-            "GROQ_API_KEY is missing. Check your .env file."
-        )
+        raise ValueError("GROQ_API_KEY is missing. Check your .env file.")
 
     llm = ChatGroq(
-        model="openai/gpt-oss-120b",
-        temperature=0,
-        api_key=api_key
+        model = "openai/gpt-oss-120b",
+        temperature = 0,
+        api_key = api_key
     )
-
     return llm
 
 
-def generate_answer(question):
 
-    # Step 1: Retrieve relevant documents
-    documents = search_documents(question, k=4)
+def generate_answer(question, collection_name, history):
+
+    # Use the previous question to help search follow-ups
+    previous = [m["content"] for m in history if m["role"] == "user"]
+    search_query = " ".join(previous[-1:] + [question])
+
+    documents = search_documents(search_query, collection_name, k=4)
 
     if not documents:
         return "No relevant information was found.", []
 
-    # Step 2: Prepare context
     context = "\n\n".join(
         [
             f"Source: {doc.metadata.get('source', 'Unknown')}, "
@@ -48,7 +46,8 @@ def generate_answer(question):
         ]
     )
 
-    # Step 3: Create prompt
+    chat = "\n".join(f"{m['role']}: {m['content']}" for m in history)
+
     prompt = f"""
     You are an AI document assistant.
 
@@ -64,15 +63,15 @@ def generate_answer(question):
     CONTEXT:
     {context}
 
+    CHAT HISTORY (only to understand the question):
+    {chat}
+
     QUESTION:
     {question}
 
     ANSWER:
     """
 
-    # Step 4: Generate answer
-    llm = get_llm()
-
-    response = llm.invoke(prompt)
+    response = get_llm().invoke(prompt)
 
     return response.content, documents
