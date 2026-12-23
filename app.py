@@ -1,5 +1,6 @@
 import os
 import uuid
+import hashlib
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -20,9 +21,9 @@ load_dotenv()
 
 # Page configuration
 st.set_page_config(
-    page_title="AI Document Chatbot",
-    page_icon="📚",
-    layout="wide"
+    page_title = "AI Document Chatbot",
+    page_icon = "📚",
+    layout = "wide"
 )
 
 
@@ -37,6 +38,9 @@ if "messages" not in st.session_state:
 
 if "processed_files" not in st.session_state:
     st.session_state.processed_files = set()
+
+if "collection_name" not in st.session_state:
+    st.session_state.collection_name = f"docs_{uuid.uuid4().hex}"
 
 
 # Application title
@@ -71,10 +75,7 @@ with st.sidebar:
 
             for uploaded_file in uploaded_files:
 
-                file_key = (
-                    uploaded_file.name,
-                    uploaded_file.size
-                )
+                file_key = hashlib.sha256(uploaded_file.getvalue()).hexdigest()
 
                 if file_key in st.session_state.processed_files:
                     st.info(
@@ -121,7 +122,7 @@ with st.sidebar:
                         continue
 
                     # Store embeddings in ChromaDB
-                    add_documents_to_vectorstore(chunks)
+                    add_documents_to_vectorstore(chunks, st.session_state.collection_name)
 
                     st.session_state.processed_files.add(file_key)
 
@@ -186,9 +187,9 @@ if question:
 
             try:
 
-                answer, source_documents = generate_answer(
-                    question
-                )
+                answer, source_documents = generate_answer(question, 
+                                                           st.session_state.collection_name,
+                                                           st.session_state.messages[-7:-1])
 
                 st.markdown(answer)
 
