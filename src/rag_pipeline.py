@@ -26,13 +26,14 @@ def get_llm():
 
 
 
-def generate_answer(question, collection_name, history):
+def generate_answer(question, collection_name, history, top_k = 4):
 
     # Use the previous question to help search follow-ups
     previous = [m["content"] for m in history if m["role"] == "user"]
+
     search_query = " ".join(previous[-1:] + [question])
 
-    documents = search_documents(search_query, collection_name, k=4)
+    documents = search_documents(search_query, collection_name, k = top_k)
 
     if not documents:
         return "No relevant information was found.", []
