@@ -14,7 +14,7 @@ def extract_text_from_pdf(pdf_path, original_filename):
     return documents
 
 
-def split_documents(documents):
+def split_documents(documents, chunk_size = 1000, chunk_overlap = 200):
     """Split documents into smaller text chunks."""
 
     text_splitter = RecursiveCharacterTextSplitter(
