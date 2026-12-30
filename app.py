@@ -63,6 +63,15 @@ with st.sidebar:
         accept_multiple_files=True
     )
 
+    chunk_size = st.slider("Chunk size", 500, 2000, 800, 50)
+    chunk_overlap = st.slider("Chunk overlap", 0, 300, 150, 10)
+    top_k = st.slider("Top-K results", 1, 10, 5)
+
+    if st.button("🧹 Reset Knowledge Base", use_container_width=True):
+        st.session_state.collection_name = f"docs_{uuid.uuid4().hex}"
+        st.session_state.processed_files = set()
+        st.success("Knowledge base reset.")
+
     if st.button(
         "Process Documents",
         use_container_width=True
@@ -72,6 +81,13 @@ with st.sidebar:
             st.warning("Please upload at least one PDF.")
 
         else:
+
+            # New chunk settings: start a fresh collection
+            settings = (chunk_size, chunk_overlap)
+            if st.session_state.get("settings") != settings:
+                st.session_state.settings = settings
+                st.session_state.collection_name = f"docs_{uuid.uuid4().hex}"
+                st.session_state.processed_files = set()
 
             for uploaded_file in uploaded_files:
 
@@ -187,9 +203,8 @@ if question:
 
             try:
 
-                answer, source_documents = generate_answer(question, 
-                                                           st.session_state.collection_name,
-                                                           st.session_state.messages[-7:-1])
+                answer, source_documents = generate_answer(question, st.session_state.collection_name, 
+                                                           st.session_state.messages[-7:-1], top_k)
 
                 st.markdown(answer)
 
